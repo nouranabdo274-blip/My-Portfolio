@@ -1,0 +1,38 @@
+name: Publish portfolio
+on:
+  push:
+    branches: [main]
+    paths:
+      - portfolio.zip.part-*
+      - .github/workflows/portfolio-pages.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Verify and unpack the production site
+        run: |
+          cat portfolio.zip.part-00 portfolio.zip.part-01 > "$RUNNER_TEMP/portfolio.zip"
+          echo "248964b73ba63be5ee59fdee230c45489548ee5257d32e717c18465b297a9522  $RUNNER_TEMP/portfolio.zip" | sha256sum --check
+          mkdir -p site
+          unzip -q "$RUNNER_TEMP/portfolio.zip" -d site
+          test -s site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
